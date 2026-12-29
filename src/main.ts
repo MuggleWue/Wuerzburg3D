@@ -2,6 +2,7 @@ import './style.css';
 import { CityMap } from './map/city-map';
 import { WalkController } from './navigation/walk-controller';
 import { LANDMARKS } from './data/landmarks';
+import coverage from './data/generated/coverage.json';
 import { WUERZBURG_CENTER } from './config';
 import { formatCoordinate, isEditableTarget } from './lib/geo';
 import { ElevationService } from './services/elevation-service';
@@ -16,6 +17,7 @@ function byId<T extends HTMLElement>(id: string): T {
   return element as T;
 }
 
+const coverageStatus = byId('coverage-status');
 const loadingScreen = byId('loading-screen');
 const loadingMessage = byId('loading-message');
 const toast = byId('toast');
@@ -125,6 +127,9 @@ const cityMap = new CityMap(byId('map'), {
     walkController = new WalkController(cityMap.map, elevationService, updateWalkStatus);
     cityMap.setMapillaryToken(initialMapillaryToken);
     updateMapillaryUi();
+    coverageStatus.textContent = `Gesamtes Stadtgebiet · ${coverage.areaSquareKilometres.toFixed(2).replace('.', ',')} km² ✓`;
+    coverageStatus.title = `OSM-Relation ${coverage.relation} · AGS ${coverage.municipalCode} · Grenze vollständig enthalten`;
+    document.body.dataset.coverage = 'complete';
     loadingScreen.classList.add('done');
     window.setTimeout(() => { loadingScreen.hidden = true; }, 400);
     updatePositionStatus(cityMap.getCenter(), cityMap.getTerrainElevation(cityMap.getCenter()));

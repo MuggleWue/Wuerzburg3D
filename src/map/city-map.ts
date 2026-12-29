@@ -15,6 +15,7 @@ interface CityMapCallbacks {
 
 const MAPILLARY_LAYERS = ['mapillary-overview', 'mapillary-sequence', 'mapillary-image'];
 const LANDMARK_LAYERS = ['wuerzburg-landmark-points', 'wuerzburg-landmark-labels'];
+const BOUNDARY_LAYERS = ['wuerzburg-boundary-fill', 'wuerzburg-boundary-line'];
 
 export class CityMap {
   readonly map: MapLibreMap;
@@ -26,6 +27,7 @@ export class CityMap {
     buildings: true,
     terrain: true,
     bavaria: false,
+    boundary: true,
     landmarks: true,
     mapillary: false,
   };
@@ -72,6 +74,12 @@ export class CityMap {
       for (const layer of LANDMARK_LAYERS) this.map.setLayoutProperty(layer, 'visibility', visible ? 'visible' : 'none');
       return;
     }
+    if (key === 'boundary') {
+      for (const layer of BOUNDARY_LAYERS) {
+        if (this.map.getLayer(layer)) this.map.setLayoutProperty(layer, 'visibility', visible ? 'visible' : 'none');
+      }
+      return;
+    }
     for (const layer of MAPILLARY_LAYERS) {
       if (this.map.getLayer(layer)) this.map.setLayoutProperty(layer, 'visibility', visible ? 'visible' : 'none');
     }
@@ -110,7 +118,7 @@ export class CityMap {
     this.map.remove();
   }
 
-  private readonly handleLoad = (): void => {
+  private readonly handleLoad = async (): Promise<void> => {
     this.ready = true;
     this.map.addSource('wuerzburg-terrain', {
       type: 'raster-dem',
@@ -124,6 +132,7 @@ export class CityMap {
     this.styleBuildings();
     this.addBavariaLayer();
     this.addLandmarkLayers();
+    await this.addBoundaryLayer();
     if (this.mapillaryToken) this.addMapillaryLayers();
     this.callbacks.onReady?.();
   };
@@ -140,6 +149,40 @@ export class CityMap {
     this.lastErrorAt = now;
     this.callbacks.onError?.('Einige Kartenkacheln konnten nicht geladen werden. Die Karte versucht es automatisch erneut.');
   };
+
+  private async addBoundaryLayer(): Promise<void> {
+    try {
+      const response = await fetch('/data/wuerzburg-boundary.json');
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json() as FeatureCollection;
+      this.map.addSource('wuerzburg-boundary', {
+        type: 'geojson',
+        data,
+        attribution: '© OpenStreetMap-Mitwirkende, ODbL 1.0',
+      });
+      this.map.addLayer({
+        id: 'wuerzburg-boundary-fill',
+        type: 'fill',
+        source: 'wuerzburg-boundary',
+        layout: { visibility: this.layerState.boundary ? 'visible' : 'none' },
+        paint: { 'fill-color': '#f2b86b', 'fill-opacity': 0.035 },
+      }, 'building-3d');
+      this.map.addLayer({
+        id: 'wuerzburg-boundary-line',
+        type: 'line',
+        source: 'wuerzburg-boundary',
+        layout: { visibility: this.layerState.boundary ? 'visible' : 'none' },
+        paint: {
+          'line-color': '#f2b86b',
+          'line-width': 2.4,
+          'line-opacity': 0.9,
+          'line-dasharray': [2, 1.4],
+        },
+      });
+    } catch {
+      this.callbacks.onError?.('Die Stadtgrenze konnte nicht geladen werden. Die übrige Karte bleibt verfügbar.');
+    }
+  }
 
   private styleBuildings(): void {
     if (!this.map.getLayer('building-3d')) return;

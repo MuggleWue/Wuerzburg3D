@@ -3,7 +3,7 @@ export interface LngLat {
   lat: number;
 }
 
-export type LayerKey = 'buildings' | 'terrain' | 'bavaria' | 'landmarks' | 'mapillary';
+export type LayerKey = 'buildings' | 'terrain' | 'bavaria' | 'boundary' | 'landmarks' | 'mapillary';
 export type LandmarkModel = 'residence' | 'cathedral' | 'fortress';
 
 export interface LandmarkPhoto {
