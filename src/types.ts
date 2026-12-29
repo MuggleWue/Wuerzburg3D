@@ -5,6 +5,16 @@ export interface LngLat {
 
 export type LayerKey = 'buildings' | 'terrain' | 'bavaria' | 'boundary' | 'landmarks' | 'mapillary';
 export type LandmarkModel = 'residence' | 'cathedral' | 'fortress';
+export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
+export type Weather = 'clear' | 'clouds' | 'rain' | 'snow' | 'fog';
+
+export interface EnvironmentState {
+  hour: number;
+  season: Season;
+  weather: Weather;
+  autoCycle: boolean;
+  minutesPerSecond: number;
+}
 
 export interface LandmarkPhoto {
   id: string;
