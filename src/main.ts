@@ -9,7 +9,12 @@ import { ElevationService } from './services/elevation-service';
 import { MapillaryService, readSessionToken, writeSessionToken } from './services/mapillary-service';
 import { NominatimService } from './services/nominatim-service';
 import type { InteriorViewer } from './interior/interior-viewer';
-import type { Landmark, LandmarkPhoto, LayerKey, LngLat, MapillaryImage, SearchResult, WalkStatus } from './types';
+import { SimulationController } from './simulation/simulation-controller';
+import type { SimulationStats } from './simulation/simulation-controller';
+import type { VehicleMode } from './simulation/model';
+import { EnvironmentController } from './environment/environment-controller';
+import type { Daylight } from './environment/daylight';
+import type { EnvironmentState, Landmark, LandmarkPhoto, LayerKey, LngLat, MapillaryImage, SearchResult, Season, WalkStatus, Weather } from './types';
 
 function byId<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -48,6 +53,18 @@ const interiorTitle = byId('interior-title');
 const interiorLoading = byId('interior-loading');
 const interiorCaption = byId('interior-caption');
 const interiorPanoramaButton = byId<HTMLButtonElement>('interior-panorama');
+const simulationStats = byId('simulation-stats');
+const simulationEnabled = byId<HTMLInputElement>('simulation-enabled');
+const suspendedTrams = byId<HTMLInputElement>('suspended-trams');
+const vehicleMode = byId<HTMLSelectElement>('vehicle-mode');
+const timeOfDay = byId<HTMLInputElement>('time-of-day');
+const timeOutput = byId('time-output');
+const sunTimes = byId('sun-times');
+const autoCycle = byId<HTMLInputElement>('auto-cycle');
+const cycleSpeed = byId<HTMLInputElement>('cycle-speed');
+const cycleSpeedOutput = byId('cycle-speed-output');
+const seasonSelect = byId<HTMLSelectElement>('season-select');
+const weatherSelect = byId<HTMLSelectElement>('weather-select');
 
 let toastTimer: number | undefined;
 let searchTimer: number | undefined;
@@ -61,6 +78,8 @@ let currentGroundElevation: number | null = null;
 let interiorViewer: InteriorViewer | null = null;
 let interiorOpening = false;
 let interiorRequestId = 0;
+let simulationController: SimulationController | null = null;
+let environmentController: EnvironmentController | null = null;
 
 function showToast(message: string, error = false): void {
   window.clearTimeout(toastTimer);
@@ -89,6 +108,31 @@ function updateWalkStatus(status: WalkStatus): void {
   updatePositionStatus(status.position, status.groundElevation);
 }
 
+function updateSimulationStats(stats: SimulationStats): void {
+  simulationStats.textContent = `${stats.people} Personen · ${stats.trams} Fahrzeuge (${stats.gtN} GT-N / ${stats.gtF} GT-F Test)`;
+  document.body.dataset.simulation = stats.enabled ? 'running' : 'paused';
+  document.body.dataset.people = String(stats.people);
+  document.body.dataset.trams = String(stats.trams);
+  document.body.dataset.simulationRevision = String(stats.revision);
+}
+
+function formatHour(hour: number): string {
+  const minutes = Math.round(hour * 60) % 1440;
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
+function updateEnvironmentUi(state: EnvironmentState, daylight: Daylight): void {
+  const night = daylight.nightFactor > 0.5;
+  timeOutput.textContent = `${formatHour(state.hour)} Uhr · ${night ? 'Nacht' : 'Tag'}`;
+  sunTimes.textContent = `Aufgang ca. ${formatHour(daylight.sunrise)} · Untergang ca. ${formatHour(daylight.sunset)}`;
+  if (document.activeElement !== timeOfDay) timeOfDay.value = String(state.hour);
+  cycleSpeedOutput.textContent = String(state.minutesPerSecond);
+  document.body.dataset.time = formatHour(state.hour);
+  document.body.dataset.night = String(night);
+  document.body.dataset.season = state.season;
+  document.body.dataset.weather = state.weather;
+}
+
 function updateWalkUi(): void {
   const active = walkController?.isActive() ?? false;
   document.body.dataset.mode = active ? 'walk' : 'orbit';
@@ -110,6 +154,8 @@ function toggleWalkMode(): void {
     setPanel('layers-panel', false);
     setPanel('landmarks-panel', false);
     setPanel('landmark-detail', false);
+    setPanel('simulation-panel', false);
+    setPanel('environment-panel', false);
     walkController.start(currentPosition, cityMap.map.getBearing());
   }
   updateWalkUi();
@@ -125,6 +171,22 @@ const cityMap = new CityMap(byId('map'), {
   onReady: () => {
     mapReady = true;
     walkController = new WalkController(cityMap.map, elevationService, updateWalkStatus);
+    simulationController = new SimulationController(cityMap.map, { onStats: updateSimulationStats });
+    environmentController = new EnvironmentController(cityMap.map, {
+      elements: {
+        canvas: byId<HTMLCanvasElement>('weather-canvas'),
+        dayNightOverlay: byId('day-night-overlay'),
+        seasonOverlay: byId('season-overlay'),
+      },
+      onChange: (state, daylight) => {
+        updateEnvironmentUi(state, daylight);
+        simulationController?.setEnvironment(state.season, state.weather, daylight.nightFactor);
+      },
+    });
+    environmentController.start();
+    void simulationController.start().catch(error => {
+      showToast(error instanceof Error ? error.message : 'Die Simulation konnte nicht geladen werden.', true);
+    });
     cityMap.setMapillaryToken(initialMapillaryToken);
     updateMapillaryUi();
     coverageStatus.textContent = `Gesamtes Stadtgebiet · ${coverage.areaSquareKilometres.toFixed(2).replace('.', ',')} km² ✓`;
@@ -218,6 +280,8 @@ function selectLandmark(id: string): void {
   landmarkDescription.textContent = landmark.description;
   landmarkDetail.hidden = false;
   setPanel('landmarks-panel', false);
+  setPanel('simulation-panel', false);
+  setPanel('environment-panel', false);
   const position = { lng: landmark.entrance[0], lat: landmark.entrance[1] };
   if (walkController?.isActive()) walkController.teleport(position);
   else cityMap.flyTo(position, 17.5);
@@ -255,6 +319,8 @@ function closeInterior(): void {
   interiorCaption.hidden = true;
   interiorPanoramaButton.hidden = true;
   enterLandmarkButton.disabled = false;
+  simulationController?.resume();
+  environmentController?.resume();
   updateWalkUi();
 }
 
@@ -264,6 +330,8 @@ async function enterSelectedLandmark(): Promise<void> {
   const requestId = ++interiorRequestId;
   interiorOpening = true;
   enterLandmarkButton.disabled = true;
+  simulationController?.pause();
+  environmentController?.pause();
   if (walkController?.isActive()) {
     walkController.stop();
     updateWalkUi();
@@ -358,8 +426,36 @@ byId('places-toggle').addEventListener('click', event => {
   button.setAttribute('aria-expanded', String(!byId('landmarks-panel').hidden));
 });
 byId('layers-toggle').addEventListener('click', () => {
-  setPanel('layers-panel', byId('layers-panel').hidden === true);
+  const open = byId('layers-panel').hidden === true;
+  setPanel('simulation-panel', false);
+  setPanel('environment-panel', false);
+  setPanel('layers-panel', open);
 });
+byId('simulation-toggle').addEventListener('click', () => {
+  const open = byId('simulation-panel').hidden === true;
+  setPanel('layers-panel', false);
+  setPanel('environment-panel', false);
+  setPanel('simulation-panel', open);
+});
+byId('environment-toggle').addEventListener('click', () => {
+  const open = byId('environment-panel').hidden === true;
+  setPanel('layers-panel', false);
+  setPanel('simulation-panel', false);
+  setPanel('environment-panel', open);
+});
+simulationEnabled.addEventListener('change', () => simulationController?.setEnabled(simulationEnabled.checked));
+suspendedTrams.addEventListener('change', () => simulationController?.setShowSuspended(suspendedTrams.checked));
+vehicleMode.addEventListener('change', () => simulationController?.setVehicleMode(vehicleMode.value as VehicleMode));
+timeOfDay.addEventListener('input', () => {
+  const hour = Number(timeOfDay.value);
+  autoCycle.checked = false;
+  environmentController?.setAutoCycle(false);
+  environmentController?.setHour(hour);
+});
+autoCycle.addEventListener('change', () => environmentController?.setAutoCycle(autoCycle.checked));
+cycleSpeed.addEventListener('input', () => environmentController?.setMinutesPerSecond(Number(cycleSpeed.value)));
+seasonSelect.addEventListener('change', () => environmentController?.setSeason(seasonSelect.value as Season));
+weatherSelect.addEventListener('change', () => environmentController?.setWeather(weatherSelect.value as Weather));
 byId('help-open').addEventListener('click', () => helpDialog.showModal());
 nearestPhoto.addEventListener('click', () => { void showNearbyPhoto(); });
 

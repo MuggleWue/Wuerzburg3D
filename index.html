@@ -10,6 +10,9 @@
   <body>
     <div id="app">
       <main id="map" aria-label="Interaktive 3D-Karte von Würzburg"></main>
+      <div id="day-night-overlay" aria-hidden="true"></div>
+      <div id="season-overlay" aria-hidden="true"></div>
+      <canvas id="weather-canvas" aria-hidden="true"></canvas>
 
       <header class="brand glass">
         <div class="brand-mark" aria-hidden="true">W3D</div>
@@ -36,6 +39,12 @@
         </button>
         <button id="layers-toggle" type="button" aria-expanded="false" aria-controls="layers-panel">
           <span aria-hidden="true">▱</span><span>Layer</span>
+        </button>
+        <button id="simulation-toggle" type="button" aria-expanded="false" aria-controls="simulation-panel" title="Belebte Stadt steuern">
+          <span aria-hidden="true">♟</span><span>Stadt</span>
+        </button>
+        <button id="environment-toggle" type="button" aria-expanded="false" aria-controls="environment-panel" title="Tageszeit, Jahreszeit und Wetter">
+          <span aria-hidden="true">◐</span><span>Zeit & Wetter</span>
         </button>
         <button id="help-open" type="button" title="Hilfe öffnen (H)">
           <span aria-hidden="true">?</span><span class="toolbar-label">Hilfe</span>
@@ -65,6 +74,37 @@
           <p>Luftbilder: Bayerische Vermessungsverwaltung. Höhe: DGM1-Höhendienst.</p>
           <a href="https://geodaten.bayern.de/opengeodata/" target="_blank" rel="noreferrer">Open Data Bayern ↗</a>
         </div>
+      </aside>
+
+      <aside id="simulation-panel" class="side-panel glass" hidden aria-label="Belebte Stadt">
+        <div class="panel-heading">
+          <div><p class="eyebrow">OSM-Bewegungsdaten</p><h2>Belebte Stadt</h2></div>
+          <button class="icon-button" type="button" data-close="simulation-panel" aria-label="Simulation schließen">×</button>
+        </div>
+        <p class="panel-intro">Personen folgen echten Footways. Trams folgen den OSM-Relationen, halten an den Stopps und verwenden metrische Fahrzeugmaße.</p>
+        <div class="layer-list">
+          <label class="toggle-row"><span><strong>Simulation aktiv</strong><small>Bewegung und Stadtbeleuchtung</small></span><input id="simulation-enabled" type="checkbox" checked /><i></i></label>
+          <label class="toggle-row"><span><strong>Linien 1 und 3</strong><small>Derzeit suspendierte Relationen einblenden</small></span><input id="suspended-trams" type="checkbox" /><i></i></label>
+        </div>
+        <div id="simulation-stats" class="simulation-stats" role="status">Simulation wird geladen …</div>
+        <label class="control-field" for="vehicle-mode"><span>Fahrzeuggeneration</span><select id="vehicle-mode"><option value="mixed">GT-N + GT-F Testbetrieb</option><option value="GT-N">Nur GT-N (Bestandsfahrzeuge)</option><option value="GT-F">Nur GT-F (Testfahrzeuge)</option></select></label>
+        <p class="control-note">Regulär aktiv: Linien 4, 5, 53 und 54. Der GT-F wird ausdrücklich als Testfahrzeug gekennzeichnet, nicht als etablierter Linienbetrieb.</p>
+      </aside>
+
+      <aside id="environment-panel" class="side-panel glass" hidden aria-label="Tageszeit Jahreszeit und Wetter">
+        <div class="panel-heading">
+          <div><p class="eyebrow">Würzburg erleben</p><h2>Zeit & Wetter</h2></div>
+          <button class="icon-button" type="button" data-close="environment-panel" aria-label="Umwelt schließen">×</button>
+        </div>
+        <div class="environment-readout"><strong id="time-output">14:00 Uhr · Tag</strong><small id="sun-times">Sonnenstand für Würzburg</small></div>
+        <label class="control-field" for="time-of-day"><span>Tageszeit manuell einstellen</span><input id="time-of-day" type="range" min="0" max="24" step="0.05" value="14" /></label>
+        <div class="layer-list">
+          <label class="toggle-row"><span><strong>Automatischer Tag/Nacht-Wechsel</strong><small>Ein voller Tag dauert bei 4 min/s sechs Minuten</small></span><input id="auto-cycle" type="checkbox" checked /><i></i></label>
+        </div>
+        <label class="control-field" for="cycle-speed"><span>Zeitraffer: <output id="cycle-speed-output">4</output> simulierte min/s</span><input id="cycle-speed" type="range" min="1" max="30" step="1" value="4" /></label>
+        <label class="control-field" for="season-select"><span>Jahreszeit</span><select id="season-select"><option value="spring">Frühling</option><option value="summer" selected>Sommer</option><option value="autumn">Herbst</option><option value="winter">Winter</option></select></label>
+        <label class="control-field" for="weather-select"><span>Wetter</span><select id="weather-select"><option value="clear" selected>Klar</option><option value="clouds">Wolken</option><option value="rain">Regen</option><option value="snow">Schnee</option><option value="fog">Nebel</option></select></label>
+        <p class="control-note">Baumkronen, Bodenstimmung, Gebäudefarben, Straßenlicht und Fahrzeugscheinwerfer reagieren auf die Einstellungen.</p>
       </aside>
 
       <aside id="landmarks-panel" class="landmarks-panel glass" hidden aria-label="Sehenswürdigkeiten">
@@ -132,6 +172,7 @@
             <section><h3>Walk-Modus</h3><p>WASD oder Pfeiltasten: gehen<br />Maus oder Touch-Ziehen: umsehen<br />Shift: schneller gehen</p></section>
             <section><h3>Tastenkürzel</h3><p>V: Kamera-Modus wechseln<br />H: diese Hilfe öffnen<br />Escape: Mausbindung beenden</p></section>
             <section><h3>Innenräume</h3><p>Über „Orte“ eine Sehenswürdigkeit wählen und „Innenraum betreten“ auswählen. Die Foto-Raummodelle sind schematisch.</p></section>
+            <section><h3>Belebte Stadt</h3><p>„Stadt“ steuert Personen und Trams. „Zeit & Wetter“ steuert Tageszeit, Jahreszeiten und Wetter. Innenräume pausieren die Simulation.</p></section>
           </div>
           <p class="help-note">Für Mapillary wird ein eigener API-Token benötigt. Es werden keine Nutzungsprofile erstellt.</p>
           <button class="primary-button" value="close">Verstanden</button>

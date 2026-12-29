@@ -32,6 +32,7 @@ export interface SimulationStats {
   activeRoutes: number;
   suspendedRoutes: number;
   enabled: boolean;
+  revision: number;
 }
 
 interface SimulationControllerOptions {
@@ -66,6 +67,7 @@ export class SimulationController {
   private nightFactor = 0;
   private season: Season = 'summer';
   private weather: Weather = 'clear';
+  private revision = 0;
 
   constructor(private readonly map: Map, private readonly options: SimulationControllerOptions = {}) {}
 
@@ -165,6 +167,7 @@ export class SimulationController {
       activeRoutes: this.data?.tramRoutes.filter(route => route.active).length ?? 0,
       suspendedRoutes: this.showSuspended ? this.data?.tramRoutes.filter(route => !route.active).length ?? 0 : 0,
       enabled: this.enabled,
+      revision: this.revision,
     };
   }
 
@@ -178,6 +181,7 @@ export class SimulationController {
       this.accumulator = 0;
       for (const person of this.people) advancePerson(person, step);
       for (const tram of this.trams) advanceTram(tram, step);
+      this.revision += 1;
       this.renderDynamic();
     }
     this.frame = requestAnimationFrame(this.tick);

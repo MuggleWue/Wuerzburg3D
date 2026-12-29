@@ -46,3 +46,65 @@ test('city map, walk mode and photo interiors work in Chromium', async ({ page }
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'orbit');
   expect(pageErrors).toEqual([]);
 });
+
+test('living city, vehicle controls and environment work in Chromium', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('#loading-screen')).toBeHidden({ timeout: 90000 });
+  await expect(page.locator('body')).toHaveAttribute('data-coverage', 'complete');
+  await expect(page.locator('body')).toHaveAttribute('data-people', '120', { timeout: 90000 });
+  await expect(page.locator('body')).toHaveAttribute('data-trams', '9');
+
+  const initialRevision = Number(await page.locator('body').getAttribute('data-simulation-revision'));
+  await page.waitForFunction(revision => Number(document.body.dataset.simulationRevision) > revision, initialRevision);
+
+  await page.locator('#simulation-toggle').click();
+  await expect(page.locator('#simulation-panel')).toBeVisible();
+  await expect(page.locator('#simulation-stats')).toContainText('120 Personen');
+  await page.locator('#vehicle-mode').selectOption('GT-F');
+  await expect(page.locator('#simulation-stats')).toContainText('0 GT-N / 9 GT-F Test');
+  await page.locator('#suspended-trams + i').click();
+  await expect(page.locator('#suspended-trams')).toBeChecked();
+  await expect(page.locator('body')).toHaveAttribute('data-trams', '13');
+  await page.locator('#simulation-enabled + i').click();
+  await expect(page.locator('body')).toHaveAttribute('data-simulation', 'paused');
+  const pausedRevision = await page.locator('body').getAttribute('data-simulation-revision');
+  await page.waitForTimeout(500);
+  await expect(page.locator('body')).toHaveAttribute('data-simulation-revision', pausedRevision ?? '0');
+  await page.locator('#simulation-enabled + i').click();
+  await expect(page.locator('body')).toHaveAttribute('data-simulation', 'running');
+  await page.locator('[data-close="simulation-panel"]').click();
+
+  await page.locator('#environment-toggle').click();
+  await expect(page.locator('#environment-panel')).toBeVisible();
+  await page.locator('#time-of-day').evaluate(input => {
+    (input as HTMLInputElement).value = '0';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(page.locator('body')).toHaveAttribute('data-night', 'true');
+  await expect(page.locator('#auto-cycle')).not.toBeChecked();
+  expect(await page.locator('#day-night-overlay').evaluate(element => Number(getComputedStyle(element).opacity))).toBeGreaterThan(0.5);
+  await page.locator('#season-select').selectOption('winter');
+  await page.locator('#weather-select').selectOption('snow');
+  await expect(page.locator('body')).toHaveAttribute('data-season', 'winter');
+  await expect(page.locator('body')).toHaveAttribute('data-weather', 'snow');
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: 'test-results/winter-night.png' });
+
+  await page.locator('#time-of-day').evaluate(input => {
+    (input as HTMLInputElement).value = '13';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(page.locator('body')).toHaveAttribute('data-night', 'false');
+  await page.locator('#season-select').selectOption('autumn');
+  await page.locator('#weather-select').selectOption('rain');
+  await expect(page.locator('body')).toHaveAttribute('data-season', 'autumn');
+  await expect(page.locator('body')).toHaveAttribute('data-weather', 'rain');
+  await page.locator('#weather-select').selectOption('fog');
+  await expect(page.locator('body')).toHaveAttribute('data-weather', 'fog');
+  await page.locator('#weather-select').selectOption('clouds');
+  await expect(page.locator('body')).toHaveAttribute('data-weather', 'clouds');
+  await page.screenshot({ path: 'test-results/living-city.png' });
+  expect(pageErrors).toEqual([]);
+});
