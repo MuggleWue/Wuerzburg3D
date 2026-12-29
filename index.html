@@ -61,7 +61,7 @@
           <label class="toggle-row"><span><strong>3D-Gelände</strong><small>Terrarium Terrain Tiles</small></span><input type="checkbox" data-layer="terrain" checked /><i></i></label>
           <label class="toggle-row"><span><strong>Stadtgrenze</strong><small>OSM-Relation 62464 · vollständig</small></span><input type="checkbox" data-layer="boundary" checked /><i></i></label>
           <label class="toggle-row"><span><strong>Bayern Luftbild</strong><small>DOP20 RGB · 20 cm</small></span><input type="checkbox" data-layer="bavaria" /><i></i></label>
-          <label class="toggle-row"><span><strong>Sehenswürdigkeiten</strong><small>Betretbare Foto-Raummodelle</small></span><input type="checkbox" data-layer="landmarks" checked /><i></i></label>
+          <label class="toggle-row"><span><strong>Sehenswürdigkeiten</strong><small>5 Raumrundgänge · 6 Außenansichten</small></span><input type="checkbox" data-layer="landmarks" checked /><i></i></label>
           <label class="toggle-row"><span><strong>Mapillary</strong><small>Straßenfotos und Bildwege</small></span><input id="mapillary-toggle" type="checkbox" data-layer="mapillary" disabled /><i></i></label>
         </div>
         <form id="mapillary-form" class="token-form">
@@ -112,7 +112,7 @@
           <div><p class="eyebrow">Entdecken</p><h2>Sehenswürdigkeiten</h2></div>
           <button class="icon-button" type="button" data-close="landmarks-panel" aria-label="Orte schließen">×</button>
         </div>
-        <p class="panel-intro">Außenansicht öffnen und in schematische, foto-basierte Raummodelle eintreten.</p>
+        <p class="panel-intro">Fünf schematische Foto-Rundgänge und sechs ausdrücklich gekennzeichnete Außenansichten. Quellen und Innenraumstatus stehen in jeder Ortsdetailansicht.</p>
         <div id="landmark-list" class="landmark-list"></div>
       </aside>
 
@@ -125,7 +125,9 @@
           <button id="enter-landmark" class="primary-button" type="button">Innenraum betreten</button>
           <button id="show-landmark" class="secondary-button" type="button">Auf Karte zeigen</button>
         </div>
-        <small>Schematische Rekonstruktion mit Originalfotos; nicht vermessungsgenau.</small>
+        <div id="landmark-cover-credit" class="landmark-cover-credit"></div>
+        <div id="landmark-sources" class="landmark-sources"></div>
+        <small id="landmark-access"></small>
       </section>
 
       <div id="walk-controls" class="walk-controls glass" hidden aria-label="Bewegungssteuerung">
@@ -171,7 +173,7 @@
             <section><h3>Orbit-Modus</h3><p>Ziehen: drehen<br />Rechtsziehen oder Strg + Ziehen: neigen<br />Scrollen: zoomen</p></section>
             <section><h3>Walk-Modus</h3><p>WASD oder Pfeiltasten: gehen<br />Maus oder Touch-Ziehen: umsehen<br />Shift: schneller gehen</p></section>
             <section><h3>Tastenkürzel</h3><p>V: Kamera-Modus wechseln<br />H: diese Hilfe öffnen<br />Escape: Mausbindung beenden</p></section>
-            <section><h3>Innenräume</h3><p>Über „Orte“ eine Sehenswürdigkeit wählen und „Innenraum betreten“ auswählen. Die Foto-Raummodelle sind schematisch.</p></section>
+            <section><h3>Innenräume</h3><p>Über „Orte“ eine Sehenswürdigkeit wählen. Fünf Orte bieten einen schematischen Raumrundgang; sechs bleiben ausdrücklich Außenansichten.</p></section>
             <section><h3>Belebte Stadt</h3><p>„Stadt“ steuert Personen und Trams. „Zeit & Wetter“ steuert Tageszeit, Jahreszeiten und Wetter. Innenräume pausieren die Simulation.</p></section>
           </div>
           <p class="help-note">Für Mapillary wird ein eigener API-Token benötigt. Es werden keine Nutzungsprofile erstellt.</p>

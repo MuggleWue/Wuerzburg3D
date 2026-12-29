@@ -17,6 +17,14 @@ export function fortressBoundary(x: number, z: number): boolean {
   return Math.hypot(x, z) <= 11.1;
 }
 
+export function neumuensterBoundary(x: number, z: number): boolean {
+  return Math.abs(x) <= 10.2 && z >= -27.2 && z <= 27.2;
+}
+
+export function kaeppeleBoundary(x: number, z: number): boolean {
+  return Math.hypot(x, z) <= 10.2;
+}
+
 export function panoramaBoundary(x: number, z: number): boolean {
   return Math.hypot(x, z) <= 18;
 }

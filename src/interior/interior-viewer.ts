@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Landmark, LandmarkPhoto } from '../types';
 import { isEditableTarget } from '../lib/geo';
-import { CollisionWorld, cathedralBoundary, fortressBoundary, panoramaBoundary, residenceBoundary } from './collision';
+import { CollisionWorld, cathedralBoundary, fortressBoundary, kaeppeleBoundary, neumuensterBoundary, panoramaBoundary, residenceBoundary } from './collision';
 
 interface InteriorCallbacks {
   onExit: () => void;
@@ -167,7 +167,10 @@ export class InteriorViewer {
   private buildModel(landmark: Landmark): void {
     if (landmark.model === 'residence') this.buildResidence(landmark);
     else if (landmark.model === 'cathedral') this.buildCathedral(landmark);
-    else this.buildFortress(landmark);
+    else if (landmark.model === 'fortress') this.buildFortress(landmark);
+    else if (landmark.model === 'neumuenster') this.buildNeumuenster(landmark);
+    else if (landmark.model === 'kaeppele') this.buildKaeppele(landmark);
+    else throw new Error('Für diesen Ort ist kein Innenraum-Modell vorhanden');
   }
 
   private buildResidence(landmark: Landmark): void {
@@ -297,6 +300,94 @@ export class InteriorViewer {
     this.panoramaMaterial = new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, toneMapped: false });
     const sphere = new THREE.Mesh(new THREE.SphereGeometry(80, 64, 32), this.panoramaMaterial);
     this.panoramaGroup?.add(sphere);
+  }
+
+  private buildNeumuenster(landmark: Landmark): void {
+    this.roomCollision = new CollisionWorld(neumuensterBoundary);
+    this.collision = this.roomCollision;
+    this.createHallShell(22, 56, 18, 0, 0xd9ccb5, 0x75685a);
+    if (this.camera) this.camera.position.set(0, 1.7, 23);
+
+    for (const z of [18, 10, 2, -10, -18]) {
+      for (const x of [-7.4, 7.4]) {
+        this.addCylinder(0.48, 0.62, 12, 0xc4b498, x, 6, z, true);
+        this.addBox(1.5, 0.4, 1.5, 0xa3937c, x, 0.2, z);
+      }
+      this.addBox(22, 0.35, 0.45, 0x9b8263, 0, 13.2, z);
+      this.addPointLight(0xffe5b5, 42, 25, 0, 12, z);
+    }
+    for (const z of [14, 9, 4, -2, -8]) {
+      for (const x of [-4.1, 4.1]) this.addBox(4.6, 0.9, 0.85, 0x5d3b27, x, 0.45, z, true);
+    }
+    for (const x of [-5.8, 5.8]) {
+      for (const z of [-5.8, 5.8]) this.addCylinder(0.72, 0.86, 14, 0xb9a37f, x, 7, z, true);
+    }
+    this.addBox(5.2, 1.3, 1.8, 0xd6c7ab, 0, 0.65, -24.5, true);
+    this.addBox(5.8, 0.2, 2.1, 0x8f2f35, 0, 1.4, -24.5);
+
+    const positions = [
+      { x: -10.82, y: 4.4, z: 16, rotation: Math.PI / 2, width: 6.4, height: 4.2 },
+      { x: 10.82, y: 4.4, z: 8, rotation: -Math.PI / 2, width: 6.4, height: 4.2 },
+      { x: -10.82, y: 4.4, z: -8, rotation: Math.PI / 2, width: 6.4, height: 4.2 },
+      { x: 0, y: 5, z: -27.82, rotation: 0, width: 7, height: 4.8 },
+      { x: 10.82, y: 3.8, z: 22, rotation: -Math.PI / 2, width: 4.1, height: 6.6 },
+    ];
+    landmark.photos.forEach((photo, index) => {
+      const position = positions[index % positions.length];
+      this.addPhotoPanel(photo, position.x, position.y, position.z, position.rotation, position.width, position.height);
+    });
+  }
+
+  private buildKaeppele(landmark: Landmark): void {
+    this.roomCollision = new CollisionWorld(kaeppeleBoundary);
+    this.collision = this.roomCollision;
+    if (this.camera) this.camera.position.set(0, 1.7, 7);
+
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(11, 64),
+      new THREE.MeshStandardMaterial({ color: 0x8a7964, roughness: 0.9, side: THREE.DoubleSide }),
+    );
+    floor.rotation.x = -Math.PI / 2;
+    const wall = new THREE.Mesh(
+      new THREE.CylinderGeometry(11, 11, 10, 64, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0xe5dcc8, roughness: 0.92, side: THREE.BackSide }),
+    );
+    wall.position.y = 5;
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(11, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0xe9dfc9, roughness: 0.9, side: THREE.BackSide }),
+    );
+    dome.position.y = 10;
+    this.roomGroup?.add(floor, wall, dome);
+
+    for (let index = 0; index < 8; index += 1) {
+      const angle = index * Math.PI / 4;
+      const x = Math.sin(angle) * 8.2;
+      const z = Math.cos(angle) * 8.2;
+      this.addCylinder(0.34, 0.48, 8.5, 0xc7b28a, x, 4.25, z, true);
+    }
+    for (const z of [1.5, 4.5, 7.5]) {
+      for (const x of [-3.4, 3.4]) this.addBox(3.8, 0.85, 0.75, 0x6a442c, x, 0.43, z, true);
+    }
+    this.addBox(3.2, 1.15, 1.5, 0xd8c39a, 0, 0.58, -5.5, true);
+    this.addBox(3.8, 0.22, 1.8, 0xb68a3e, 0, 1.25, -5.5);
+    for (const z of [-4, 3]) this.addPointLight(0xffdfae, 48, 24, 0, 9, z);
+
+    landmark.photos.forEach((photo, index) => {
+      const angle = index * Math.PI * 2 / landmark.photos.length;
+      const partialPanorama = photo.id === 'kaeppele-partial-panorama';
+      const organ = photo.id === 'kaeppele-organ';
+      this.addPhotoPanel(
+        photo,
+        Math.sin(angle) * 10.72,
+        3.8,
+        Math.cos(angle) * 10.72,
+        0,
+        partialPanorama ? 7.4 : organ ? 3.2 : 5.2,
+        partialPanorama ? 3.1 : organ ? 4.5 : 3.5,
+        true,
+      );
+    });
   }
 
   private createHallShell(width: number, depth: number, height: number, centerZ: number, wallColor: number, floorColor: number): void {

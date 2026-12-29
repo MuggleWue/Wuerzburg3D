@@ -1,4 +1,5 @@
 import type { Landmark, LandmarkPhoto } from '../types';
+import { ADDITIONAL_LANDMARKS } from './sights';
 
 function commonsPhoto(
   id: string,
@@ -151,6 +152,9 @@ export const LANDMARKS: Landmark[] = [
     entrance: [9.9391779, 49.7928052],
     model: 'residence',
     photos: RESIDENCE_PHOTOS,
+    interiorStatus: 'walkable',
+    accessNote: 'Begehbarer schematischer Foto-Rundgang; die Raumproportionen sind nicht vermessungsgenau.',
+    sources: [{ label: 'Bayerische Schlösserverwaltung: Residenz Würzburg', url: 'https://www.residenz-wuerzburg.de/' }],
   },
   {
     id: 'st-kilians-cathedral',
@@ -161,6 +165,9 @@ export const LANDMARKS: Landmark[] = [
     entrance: [9.93245, 49.7933],
     model: 'cathedral',
     photos: CATHEDRAL_PHOTOS,
+    interiorStatus: 'walkable',
+    accessNote: 'Begehbarer schematischer Foto-Rundgang; die Raumproportionen sind nicht vermessungsgenau.',
+    sources: [{ label: 'Dom St. Kilian – Hintergrund', url: 'https://de.wikipedia.org/wiki/Würzburger_Dom' }],
   },
   {
     id: 'marienkirche-marienberg',
@@ -171,5 +178,9 @@ export const LANDMARKS: Landmark[] = [
     entrance: [9.92136, 49.78975],
     model: 'fortress',
     photos: FORTRESS_PHOTOS,
+    interiorStatus: 'walkable',
+    accessNote: 'Begehbarer schematischer Kirchenraum mit separatem 360°-Außenpanorama; nicht vermessungsgenau.',
+    sources: [{ label: 'Stadt Würzburg: Festung Marienberg', url: 'https://www.wuerzburg.de/tourismus/wuerzburg-entdecken/sehenswuerdigkeiten/festung-marienberg/index.html' }],
   },
+  ...ADDITIONAL_LANDMARKS,
 ];

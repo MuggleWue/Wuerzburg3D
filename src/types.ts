@@ -4,7 +4,8 @@ export interface LngLat {
 }
 
 export type LayerKey = 'buildings' | 'terrain' | 'bavaria' | 'boundary' | 'landmarks' | 'mapillary';
-export type LandmarkModel = 'residence' | 'cathedral' | 'fortress';
+export type LandmarkModel = 'residence' | 'cathedral' | 'fortress' | 'neumuenster' | 'kaeppele';
+export type InteriorStatus = 'walkable' | 'exterior-only';
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 export type Weather = 'clear' | 'clouds' | 'rain' | 'snow' | 'fog';
 
@@ -28,6 +29,11 @@ export interface LandmarkPhoto {
   panorama?: boolean;
 }
 
+export interface LandmarkSource {
+  label: string;
+  url: string;
+}
+
 export interface Landmark {
   id: string;
   name: string;
@@ -35,8 +41,12 @@ export interface Landmark {
   description: string;
   location: readonly [number, number];
   entrance: readonly [number, number];
-  model: LandmarkModel;
+  model?: LandmarkModel;
   photos: LandmarkPhoto[];
+  coverPhoto?: LandmarkPhoto;
+  interiorStatus: InteriorStatus;
+  accessNote: string;
+  sources: LandmarkSource[];
 }
 
 export interface SearchResult {

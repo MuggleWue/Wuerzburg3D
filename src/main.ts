@@ -47,6 +47,9 @@ const landmarkDetail = byId('landmark-detail');
 const landmarkName = byId('landmark-name');
 const landmarkDescription = byId('landmark-description');
 const enterLandmarkButton = byId<HTMLButtonElement>('enter-landmark');
+const landmarkSources = byId('landmark-sources');
+const landmarkCoverCredit = byId('landmark-cover-credit');
+const landmarkAccess = byId('landmark-access');
 const helpDialog = byId<HTMLDialogElement>('help-dialog');
 const interiorView = byId('interior-view');
 const interiorTitle = byId('interior-title');
@@ -255,8 +258,10 @@ function renderLandmarks(): void {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'landmark-card';
+    button.dataset.landmarkId = landmark.id;
+    button.dataset.interiorStatus = landmark.interiorStatus;
     const image = document.createElement('img');
-    image.src = landmark.photos[0]?.thumbnailUrl ?? landmark.photos[0]?.imageUrl ?? '';
+    image.src = landmark.coverPhoto?.thumbnailUrl ?? landmark.photos[0]?.thumbnailUrl ?? landmark.photos[0]?.imageUrl ?? '';
     image.alt = '';
     image.loading = 'lazy';
     const caption = document.createElement('span');
@@ -272,12 +277,43 @@ function renderLandmarks(): void {
   landmarkList.replaceChildren(...cards);
 }
 
+function renderLandmarkCoverCredit(landmark: Landmark): void {
+  const photo = landmark.coverPhoto ?? landmark.photos[0];
+  landmarkCoverCredit.replaceChildren();
+  if (!photo) return;
+  const text = document.createElement('span');
+  text.textContent = `Titelbild: ${photo.title} · ${photo.author} · ${photo.license}`;
+  const source = document.createElement('a');
+  source.href = photo.sourceUrl;
+  source.target = '_blank';
+  source.rel = 'noreferrer';
+  source.textContent = 'Original ↗';
+  const license = document.createElement('a');
+  license.href = photo.licenseUrl;
+  license.target = '_blank';
+  license.rel = 'noreferrer';
+  license.textContent = 'Lizenz ↗';
+  landmarkCoverCredit.append(text, source, license);
+}
+
 function selectLandmark(id: string): void {
   const landmark = LANDMARKS.find(item => item.id === id);
   if (!landmark) return;
   selectedLandmark = landmark;
   landmarkName.textContent = landmark.name;
   landmarkDescription.textContent = landmark.description;
+  renderLandmarkCoverCredit(landmark);
+  landmarkAccess.textContent = landmark.accessNote;
+  landmarkSources.replaceChildren(...landmark.sources.map(source => {
+    const link = document.createElement('a');
+    link.href = source.url;
+    link.target = '_blank';
+    link.rel = 'noreferrer';
+    link.textContent = `${source.label} ↗`;
+    return link;
+  }));
+  enterLandmarkButton.hidden = landmark.interiorStatus === 'exterior-only' || !landmark.model;
+  enterLandmarkButton.textContent = 'Raumrundgang betreten';
   landmarkDetail.hidden = false;
   setPanel('landmarks-panel', false);
   setPanel('simulation-panel', false);
@@ -326,6 +362,10 @@ function closeInterior(): void {
 
 async function enterSelectedLandmark(): Promise<void> {
   if (!selectedLandmark || interiorOpening) return;
+  if (selectedLandmark.interiorStatus === 'exterior-only' || !selectedLandmark.model) {
+    showToast('Für diesen Ort ist nur eine Außenansicht verfügbar.');
+    return;
+  }
   const landmark = selectedLandmark;
   const requestId = ++interiorRequestId;
   interiorOpening = true;

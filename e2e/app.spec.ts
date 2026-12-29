@@ -6,7 +6,7 @@ test('city map, walk mode and photo interiors work in Chromium', async ({ page }
   await page.goto('/');
   await expect(page.locator('#loading-screen')).toBeHidden({ timeout: 90000 });
   await expect(page.locator('#map .maplibregl-canvas')).toBeVisible();
-  await expect(page.locator('.landmark-card')).toHaveCount(3);
+  await expect(page.locator('.landmark-card')).toHaveCount(11);
 
   await page.locator('#layers-toggle').click();
   await page.locator('input[data-layer="bavaria"] + i').click();
@@ -106,5 +106,51 @@ test('living city, vehicle controls and environment work in Chromium', async ({ 
   await page.locator('#weather-select').selectOption('clouds');
   await expect(page.locator('body')).toHaveAttribute('data-weather', 'clouds');
   await page.screenshot({ path: 'test-results/living-city.png' });
+  expect(pageErrors).toEqual([]);
+});
+
+test('source-labelled sights and additional interiors work in Chromium', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('#loading-screen')).toBeHidden({ timeout: 90000 });
+  await expect(page.locator('.landmark-card')).toHaveCount(11);
+  await expect(page.locator('.landmark-card[data-interior-status="walkable"]')).toHaveCount(5);
+  await expect(page.locator('.landmark-card[data-interior-status="exterior-only"]')).toHaveCount(6);
+
+  await page.locator('[data-landmark-id="rathaus"]').click();
+  await expect(page.locator('#landmark-detail')).toBeVisible();
+  await expect(page.locator('#enter-landmark')).toBeHidden();
+  await expect(page.locator('#landmark-access')).toContainText('Nur Außenansicht');
+  await expect(page.locator('#landmark-cover-credit')).toContainText('Lars Steffens');
+  await expect(page.locator('#landmark-cover-credit a')).toHaveCount(2);
+  await expect(page.locator('#landmark-sources a')).toBeVisible();
+  await page.locator('[data-close="landmark-detail"]').click();
+
+  await page.locator('#places-toggle').click();
+  await page.locator('[data-landmark-id="neumuenster"]').click();
+  await expect(page.locator('#enter-landmark')).toBeVisible();
+  await expect(page.locator('#landmark-sources')).toContainText('Grundriss von 1915');
+  await page.locator('#enter-landmark').click();
+  await expect(page.locator('#interior-loading')).toBeHidden({ timeout: 90000 });
+  await expect(page.locator('#interior-canvas canvas')).toBeVisible();
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: 'test-results/neumuenster-interior.png' });
+  await page.locator('#interior-exit').click();
+
+  await page.locator('#places-toggle').click();
+  await page.locator('[data-landmark-id="kaeppele"]').click();
+  await page.locator('#enter-landmark').click();
+  await expect(page.locator('#interior-loading')).toBeHidden({ timeout: 90000 });
+  await expect(page.locator('#interior-canvas canvas')).toBeVisible();
+  await expect(page.locator('#interior-panorama')).toBeHidden();
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: 'test-results/kaeppele-interior.png' });
+  await page.locator('#interior-canvas canvas').click();
+  await page.mouse.move(720, 120);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'test-results/kaeppele-dome.png' });
+  await page.evaluate(() => document.exitPointerLock());
+  await page.locator('#interior-exit').click();
   expect(pageErrors).toEqual([]);
 });

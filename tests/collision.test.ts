@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CollisionWorld, cathedralBoundary, fortressBoundary, panoramaBoundary, residenceBoundary } from '../src/interior/collision';
+import { CollisionWorld, cathedralBoundary, fortressBoundary, kaeppeleBoundary, neumuensterBoundary, panoramaBoundary, residenceBoundary } from '../src/interior/collision';
 
 describe('interior collision', () => {
   it('keeps the player inside each room', () => {
@@ -9,6 +9,10 @@ describe('interior collision', () => {
     expect(cathedralBoundary(0, 22)).toBe(false);
     expect(fortressBoundary(3, 4)).toBe(true);
     expect(fortressBoundary(12, 0)).toBe(false);
+    expect(neumuensterBoundary(0, 27)).toBe(true);
+    expect(neumuensterBoundary(11, 0)).toBe(false);
+    expect(kaeppeleBoundary(3, 4)).toBe(true);
+    expect(kaeppeleBoundary(11, 0)).toBe(false);
     expect(panoramaBoundary(12, 0)).toBe(true);
   });
 
