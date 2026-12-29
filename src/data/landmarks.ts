@@ -1,3 +1,175 @@
-import type { Landmark } from '../types';
+import type { Landmark, LandmarkPhoto } from '../types';
 
-export const LANDMARKS: Landmark[] = [];
+function commonsPhoto(
+  id: string,
+  title: string,
+  imageUrl: string,
+  sourceUrl: string,
+  author: string,
+  license: string,
+  licenseUrl: string,
+  panorama = false,
+): LandmarkPhoto {
+  return {
+    id,
+    title,
+    imageUrl,
+    thumbnailUrl: imageUrl.replace('/1920px-', '/1280px-'),
+    sourceUrl,
+    author,
+    license,
+    licenseUrl,
+    panorama,
+  };
+}
+
+const RESIDENCE_PHOTOS: LandmarkPhoto[] = [
+  commonsPhoto(
+    'residence-staircase',
+    'Treppenhaus der Residenz',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Wuerzburg-Residenz-Treppenhaus-04-Totale-2007-gje.jpg/1920px-Wuerzburg-Residenz-Treppenhaus-04-Totale-2007-gje.jpg',
+    'https://commons.wikimedia.org/wiki/File:Wuerzburg-Residenz-Treppenhaus-04-Totale-2007-gje.jpg',
+    'Gerd Eichmann',
+    'CC BY-SA 4.0',
+    'https://creativecommons.org/licenses/by-sa/4.0/',
+  ),
+  commonsPhoto(
+    'residence-garden-hall',
+    'Gartensaal der Residenz',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Wuerzburg-Residenz-Gartensaal-02-2007-gje.jpg/1920px-Wuerzburg-Residenz-Gartensaal-02-2007-gje.jpg',
+    'https://commons.wikimedia.org/wiki/File:Wuerzburg-Residenz-Gartensaal-02-2007-gje.jpg',
+    'Gerd Eichmann',
+    'CC BY-SA 4.0',
+    'https://creativecommons.org/licenses/by-sa/4.0/',
+  ),
+  commonsPhoto(
+    'residence-imperial-hall',
+    'Kaisersaal der Residenz',
+    'https://upload.wikimedia.org/wikipedia/commons/3/39/Kaisersaal_W%C3%BCrzburg.jpg',
+    'https://commons.wikimedia.org/wiki/File:Kaisersaal_W%C3%BCrzburg.jpg',
+    'Andreas Faessler',
+    'CC BY-SA 4.0',
+    'https://creativecommons.org/licenses/by-sa/4.0/',
+  ),
+  commonsPhoto(
+    'residence-white-hall',
+    'Weißer Saal der Residenz',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Wuerzburg-Residenz-Weisser_Saal-04-2007-gje.jpg/1920px-Wuerzburg-Residenz-Weisser_Saal-04-2007-gje.jpg',
+    'https://commons.wikimedia.org/wiki/File:Wuerzburg-Residenz-Weisser_Saal-04-2007-gje.jpg',
+    'Gerd Eichmann',
+    'CC BY-SA 4.0',
+    'https://creativecommons.org/licenses/by-sa/4.0/',
+  ),
+];
+
+const CATHEDRAL_PHOTOS: LandmarkPhoto[] = [
+  commonsPhoto(
+    'cathedral-nave',
+    'Langhaus des Doms St. Kilian',
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Nave_-_St._Kilian%27s_Cathedral_-_W%C3%BCrzburg_-_Germany_2017.jpg/1920px-Nave_-_St._Kilian%27s_Cathedral_-_W%C3%BCrzburg_-_Germany_2017.jpg",
+    "https://commons.wikimedia.org/wiki/File:Nave_-_St._Kilian's_Cathedral_-_Würzburg_-_Germany_2017.jpg",
+    'José Luiz',
+    'CC BY-SA 4.0',
+    'https://creativecommons.org/licenses/by-sa/4.0/',
+  ),
+  commonsPhoto(
+    'cathedral-chancel',
+    'Altarraum und Langhaus',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Domkirche_St._Kilian_Altarraum_und_Langhaus.JPG/1920px-Domkirche_St._Kilian_Altarraum_und_Langhaus.JPG',
+    'https://commons.wikimedia.org/wiki/File:Domkirche_St._Kilian_Altarraum_und_Langhaus.JPG',
+    'Hajotthu',
+    'CC BY-SA 3.0',
+    'https://creativecommons.org/licenses/by-sa/3.0/',
+  ),
+  commonsPhoto(
+    'cathedral-gallery',
+    'Blick zur Empore',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Wuerzburg-Kiliansdom-14-zur_Empore-2014-gje.jpg/1920px-Wuerzburg-Kiliansdom-14-zur_Empore-2014-gje.jpg',
+    'https://commons.wikimedia.org/wiki/File:Wuerzburg-Kiliansdom-14-zur_Empore-2014-gje.jpg',
+    'Gerd Eichmann',
+    'CC BY-SA 4.0',
+    'https://creativecommons.org/licenses/by-sa/4.0/',
+  ),
+  commonsPhoto(
+    'cathedral-altar',
+    'Altar des Würzburger Doms',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/The_altar_of_the_W%C3%BCrzburg_Cathedral_%28Dom_St._Kilian%29.jpg/1920px-The_altar_of_the_W%C3%BCrzburg_Cathedral_%28Dom_St._Kilian%29.jpg',
+    'https://commons.wikimedia.org/wiki/File:The_altar_of_the_Würzburg_Cathedral_(Dom_St._Kilian).jpg',
+    'Robert von Oliva (naruciakk)',
+    'CC0 1.0',
+    'https://creativecommons.org/publicdomain/zero/1.0/',
+  ),
+];
+
+const FORTRESS_PHOTOS: LandmarkPhoto[] = [
+  commonsPhoto(
+    'fortress-chancel',
+    'Chorraum der Marienkirche',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/2022_Marienkirche_Festung_1.jpg/1920px-2022_Marienkirche_Festung_1.jpg',
+    'https://commons.wikimedia.org/wiki/File:2022_Marienkirche_Festung_1.jpg',
+    'Klaus Bärwinkel',
+    'CC BY-SA 4.0',
+    'https://creativecommons.org/licenses/by-sa/4.0/',
+  ),
+  commonsPhoto(
+    'fortress-altars',
+    'Seitliche Altarnischen',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/2022_Marienkirche_Festung_2.jpg/1920px-2022_Marienkirche_Festung_2.jpg',
+    'https://commons.wikimedia.org/wiki/File:2022_Marienkirche_Festung_2.jpg',
+    'Klaus Bärwinkel',
+    'CC BY-SA 4.0',
+    'https://creativecommons.org/licenses/by-sa/4.0/',
+  ),
+  commonsPhoto(
+    'fortress-interior',
+    'Innenraum der Marienkirche',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Marienkirche_Festung_Marienberg_09.JPG/1920px-Marienkirche_Festung_Marienberg_09.JPG',
+    'https://commons.wikimedia.org/wiki/File:Marienkirche_Festung_Marienberg_09.JPG',
+    'Hajotthu',
+    'CC BY 3.0',
+    'https://creativecommons.org/licenses/by/3.0/',
+  ),
+  commonsPhoto(
+    'fortress-panorama',
+    '360°-Luftbildpanorama von der Festung Marienberg',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Wuerzburg_Marienberg_Panorama.jpg/1920px-Wuerzburg_Marienberg_Panorama.jpg',
+    'https://commons.wikimedia.org/wiki/File:Wuerzburg_Marienberg_Panorama.jpg',
+    'Simon Waldherr',
+    'CC BY-SA 4.0',
+    'https://creativecommons.org/licenses/by-sa/4.0/',
+    true,
+  ),
+];
+
+export const LANDMARKS: Landmark[] = [
+  {
+    id: 'wuerzburg-residence',
+    name: 'Würzburger Residenz',
+    shortDescription: 'Treppenhaus · Gartensaal · Kaisersaal',
+    description: 'Das UNESCO-Welterbe mit seinen barocken Prunkräumen. Gehen Sie durch eine schematische Folge aus Treppenhaus, Gartensaal, Kaisersaal und Weißem Saal; die Originalfotos stammen von Wikimedia Commons.',
+    location: [9.93861, 49.79278],
+    entrance: [9.9391779, 49.7928052],
+    model: 'residence',
+    photos: RESIDENCE_PHOTOS,
+  },
+  {
+    id: 'st-kilians-cathedral',
+    name: 'Dom St. Kilian',
+    shortDescription: 'Langhaus · Chor · Empore',
+    description: 'Der romanische Würzburger Dom als begehbares Foto-Raummodell. Erkunden Sie Langhaus, Altarraum und Empore mit vier originalen Innenaufnahmen und ihren jeweiligen Lizenznachweisen.',
+    location: [9.9323102, 49.793411],
+    entrance: [9.93245, 49.7933],
+    model: 'cathedral',
+    photos: CATHEDRAL_PHOTOS,
+  },
+  {
+    id: 'marienkirche-marienberg',
+    name: 'Marienkirche · Festung Marienberg',
+    shortDescription: 'Marienkirche · 360°-Panorama',
+    description: 'Die älteste Kirche Würzburgs im inneren Burghof der Festung Marienberg. Das schematische Kirchenmodell verbindet Innenfotos mit einem frei lizenzierten 360°-Luftbildpanorama von Simon Waldherr.',
+    location: [9.921304, 49.7898555],
+    entrance: [9.92136, 49.78975],
+    model: 'fortress',
+    photos: FORTRESS_PHOTOS,
+  },
+];

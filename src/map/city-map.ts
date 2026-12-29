@@ -102,7 +102,8 @@ export class CityMap {
   }
 
   getTerrainElevation(position: LngLat): number | null {
-    return this.map.queryTerrainElevation([position.lng, position.lat]);
+    const elevation = this.map.queryTerrainElevation([position.lng, position.lat]);
+    return elevation !== null && elevation > 0 ? elevation : null;
   }
 
   destroy(): void {

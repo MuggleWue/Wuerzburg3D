@@ -141,10 +141,13 @@
         <div id="interior-canvas"></div>
         <header class="interior-header glass">
           <div><p class="eyebrow">Begehbares Foto-Raummodell</p><h2 id="interior-title"></h2></div>
-          <button id="interior-exit" type="button">← Zurück zur Karte</button>
+          <div class="interior-actions">
+            <button id="interior-panorama" type="button" hidden>360°-Panorama</button>
+            <button id="interior-exit" type="button">← Zurück zur Karte</button>
+          </div>
         </header>
         <div id="interior-loading" class="interior-loading glass" role="status">Raummodell und Fotos werden geladen …</div>
-        <div class="interior-help glass">WASD / Pfeile: gehen · Maus: umsehen · Shift: schneller · Escape: Karte</div>
+        <div class="interior-help glass">WASD / Pfeile: gehen · Maus: umsehen · Shift: schneller · P: Panorama · Escape: Karte</div>
         <aside id="interior-caption" class="interior-caption glass" hidden></aside>
       </section>
 

@@ -7,7 +7,8 @@ import { formatCoordinate, isEditableTarget } from './lib/geo';
 import { ElevationService } from './services/elevation-service';
 import { MapillaryService, readSessionToken, writeSessionToken } from './services/mapillary-service';
 import { NominatimService } from './services/nominatim-service';
-import type { Landmark, LayerKey, LngLat, MapillaryImage, SearchResult, WalkStatus } from './types';
+import type { InteriorViewer } from './interior/interior-viewer';
+import type { Landmark, LandmarkPhoto, LayerKey, LngLat, MapillaryImage, SearchResult, WalkStatus } from './types';
 
 function byId<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -40,6 +41,11 @@ const landmarkName = byId('landmark-name');
 const landmarkDescription = byId('landmark-description');
 const enterLandmarkButton = byId<HTMLButtonElement>('enter-landmark');
 const helpDialog = byId<HTMLDialogElement>('help-dialog');
+const interiorView = byId('interior-view');
+const interiorTitle = byId('interior-title');
+const interiorLoading = byId('interior-loading');
+const interiorCaption = byId('interior-caption');
+const interiorPanoramaButton = byId<HTMLButtonElement>('interior-panorama');
 
 let toastTimer: number | undefined;
 let searchTimer: number | undefined;
@@ -50,6 +56,9 @@ let walkController: WalkController | null = null;
 let mapReady = false;
 let currentPosition: LngLat = { lng: WUERZBURG_CENTER[0], lat: WUERZBURG_CENTER[1] };
 let currentGroundElevation: number | null = null;
+let interiorViewer: InteriorViewer | null = null;
+let interiorOpening = false;
+let interiorRequestId = 0;
 
 function showToast(message: string, error = false): void {
   window.clearTimeout(toastTimer);
@@ -209,6 +218,89 @@ function selectLandmark(id: string): void {
   else cityMap.flyTo(position, 17.5);
 }
 
+function renderInteriorCaption(photo: LandmarkPhoto | null): void {
+  interiorCaption.replaceChildren();
+  if (!photo) {
+    interiorCaption.hidden = true;
+    return;
+  }
+  const title = document.createElement('strong');
+  title.textContent = photo.title;
+  const meta = document.createElement('span');
+  meta.textContent = `Foto: ${photo.author} · ${photo.license}`;
+  const source = document.createElement('a');
+  source.href = photo.sourceUrl;
+  source.target = '_blank';
+  source.rel = 'noreferrer';
+  source.textContent = 'Originaldatei ↗';
+  const license = document.createElement('a');
+  license.href = photo.licenseUrl;
+  license.target = '_blank';
+  license.rel = 'noreferrer';
+  license.textContent = 'Lizenz ↗';
+  interiorCaption.append(title, meta, source, license);
+  interiorCaption.hidden = false;
+}
+
+function closeInterior(): void {
+  interiorRequestId += 1;
+  interiorOpening = false;
+  interiorViewer?.close();
+  interiorView.hidden = true;
+  interiorCaption.hidden = true;
+  interiorPanoramaButton.hidden = true;
+  enterLandmarkButton.disabled = false;
+  updateWalkUi();
+}
+
+async function enterSelectedLandmark(): Promise<void> {
+  if (!selectedLandmark || interiorOpening) return;
+  const landmark = selectedLandmark;
+  const requestId = ++interiorRequestId;
+  interiorOpening = true;
+  enterLandmarkButton.disabled = true;
+  if (walkController?.isActive()) {
+    walkController.stop();
+    updateWalkUi();
+  }
+  landmarkDetail.hidden = true;
+  photoPanel.hidden = true;
+  interiorTitle.textContent = landmark.name;
+  interiorLoading.hidden = false;
+  interiorCaption.hidden = true;
+  interiorPanoramaButton.hidden = !landmark.photos.some(photo => photo.panorama);
+  interiorPanoramaButton.textContent = '360°-Panorama';
+  interiorView.hidden = false;
+
+  try {
+    if (!interiorViewer) {
+      const { InteriorViewer: Viewer } = await import('./interior/interior-viewer');
+      if (requestId !== interiorRequestId) return;
+      interiorViewer = new Viewer(byId('interior-canvas'), {
+        onExit: closeInterior,
+        onCaption: renderInteriorCaption,
+        onLoadingChange: loading => { interiorLoading.hidden = !loading; },
+        onError: message => showToast(message, true),
+        onPanoramaChange: mode => {
+          interiorPanoramaButton.textContent = mode === 'panorama' ? 'Kirchenraum' : '360°-Panorama';
+        },
+      });
+    }
+    await interiorViewer.open(landmark);
+    if (requestId !== interiorRequestId) interiorViewer.close();
+  } catch {
+    if (requestId === interiorRequestId) {
+      showToast('Das Raummodell konnte nicht geladen werden. Bitte WebGL und Internetverbindung prüfen.', true);
+      closeInterior();
+    }
+  } finally {
+    if (requestId === interiorRequestId) {
+      interiorOpening = false;
+      enterLandmarkButton.disabled = false;
+    }
+  }
+}
+
 function renderSearchResults(results: SearchResult[]): void {
   currentSearchResults = results;
   searchResults.replaceChildren();
@@ -325,9 +417,9 @@ byId('show-landmark').addEventListener('click', () => {
   landmarkDetail.hidden = true;
 });
 
-enterLandmarkButton.addEventListener('click', () => {
-  showToast('Für diesen Ort wird das begehbare Foto-Raummodell geladen.');
-});
+enterLandmarkButton.addEventListener('click', () => { void enterSelectedLandmark(); });
+byId('interior-exit').addEventListener('click', closeInterior);
+interiorPanoramaButton.addEventListener('click', () => { interiorViewer?.togglePanorama(); });
 
 for (const button of document.querySelectorAll<HTMLButtonElement>('#walk-controls button')) {
   const code = button.dataset.key ?? '';
@@ -348,6 +440,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('#walk-control
 
 window.addEventListener('keydown', event => {
   if (isEditableTarget(event.target)) return;
+  if (!interiorView.hidden) return;
   if (event.code === 'KeyV') {
     event.preventDefault();
     toggleWalkMode();

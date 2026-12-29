@@ -15,6 +15,7 @@ export interface LandmarkPhoto {
   author: string;
   license: string;
   licenseUrl: string;
+  panorama?: boolean;
 }
 
 export interface Landmark {
