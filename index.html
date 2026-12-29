@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#17242b" />
+    <meta name="description" content="Würzburg als begehbares 3D-Modell mit OpenStreetMap, bayerischen Open Data, Mapillary und foto-basierten Sehenswürdigkeiten." />
+    <title>Würzburg 3D – Stadt begehbar erleben</title>
+  </head>
+  <body>
+    <div id="app">
+      <main id="map" aria-label="Interaktive 3D-Karte von Würzburg"></main>
+      <div id="day-night-overlay" aria-hidden="true"></div>
+      <div id="season-overlay" aria-hidden="true"></div>
+      <canvas id="weather-canvas" aria-hidden="true"></canvas>
+
+      <header class="brand glass">
+        <div class="brand-mark" aria-hidden="true">W3D</div>
+        <div>
+          <h1>Würzburg <span>3D</span></h1>
+          <p id="coverage-status">Stadtgrenze wird geprüft …</p>
+        </div>
+      </header>
+
+      <form id="search-form" class="search glass" role="search">
+        <label class="sr-only" for="search-input">Ort oder Sehenswürdigkeit in Würzburg suchen</label>
+        <span aria-hidden="true">⌕</span>
+        <input id="search-input" type="search" placeholder="Ort, Straße oder Sehenswürdigkeit …" autocomplete="off" minlength="3" />
+        <button type="submit">Suchen</button>
+        <div id="search-results" class="search-results" hidden></div>
+      </form>
+
+      <nav class="toolbar glass" aria-label="Kartenwerkzeuge">
+        <button id="walk-toggle" type="button" aria-pressed="false" title="Walk-Modus umschalten (V)">
+          <span aria-hidden="true">↗</span><span id="walk-label">Walk-Modus</span>
+        </button>
+        <button id="places-toggle" type="button" aria-expanded="false" aria-controls="landmarks-panel">
+          <span aria-hidden="true">◆</span><span>Orte</span>
+        </button>
+        <button id="layers-toggle" type="button" aria-expanded="false" aria-controls="layers-panel">
+          <span aria-hidden="true">▱</span><span>Layer</span>
+        </button>
+        <button id="simulation-toggle" type="button" aria-expanded="false" aria-controls="simulation-panel" title="Belebte Stadt steuern">
+          <span aria-hidden="true">♟</span><span>Stadt</span>
+        </button>
+        <button id="environment-toggle" type="button" aria-expanded="false" aria-controls="environment-panel" title="Tageszeit, Jahreszeit und Wetter">
+          <span aria-hidden="true">◐</span><span>Zeit & Wetter</span>
+        </button>
+        <button id="help-open" type="button" title="Hilfe öffnen (H)">
+          <span aria-hidden="true">?</span><span class="toolbar-label">Hilfe</span>
+        </button>
+      </nav>
+
+      <aside id="layers-panel" class="side-panel glass" hidden aria-label="Kartenebenen">
+        <div class="panel-heading">
+          <div><p class="eyebrow">Darstellung</p><h2>Kartenebenen</h2></div>
+          <button class="icon-button" type="button" data-close="layers-panel" aria-label="Layer schließen">×</button>
+        </div>
+        <div class="layer-list">
+          <label class="toggle-row"><span><strong>3D-Gebäude</strong><small>OpenStreetMap / OpenFreeMap</small></span><input type="checkbox" data-layer="buildings" checked /><i></i></label>
+          <label class="toggle-row"><span><strong>3D-Gelände</strong><small>Terrarium Terrain Tiles</small></span><input type="checkbox" data-layer="terrain" checked /><i></i></label>
+          <label class="toggle-row"><span><strong>Stadtgrenze</strong><small>OSM-Relation 62464 · vollständig</small></span><input type="checkbox" data-layer="boundary" checked /><i></i></label>
+          <label class="toggle-row"><span><strong>Bayern Luftbild</strong><small>DOP20 RGB · 20 cm</small></span><input type="checkbox" data-layer="bavaria" /><i></i></label>
+          <label class="toggle-row"><span><strong>Sehenswürdigkeiten</strong><small>5 Raumrundgänge · 6 Außenansichten</small></span><input type="checkbox" data-layer="landmarks" checked /><i></i></label>
+          <label class="toggle-row"><span><strong>Mapillary</strong><small>Straßenfotos und Bildwege</small></span><input id="mapillary-toggle" type="checkbox" data-layer="mapillary" disabled /><i></i></label>
+        </div>
+        <form id="mapillary-form" class="token-form">
+          <label for="mapillary-token">Mapillary API-Token</label>
+          <div><input id="mapillary-token" type="password" placeholder="Nur für diese Sitzung" autocomplete="off" /><button type="submit">Aktivieren</button></div>
+          <p>Optional. Der Token wird sitztungsbedingt im Browser gehalten und nicht protokolliert.</p>
+        </form>
+        <div class="source-note">
+          <strong>Amtliche Daten aus Bayern</strong>
+          <p>Luftbilder: Bayerische Vermessungsverwaltung. Höhe: DGM1-Höhendienst.</p>
+          <a href="https://geodaten.bayern.de/opengeodata/" target="_blank" rel="noreferrer">Open Data Bayern ↗</a>
+        </div>
+      </aside>
+
+      <aside id="simulation-panel" class="side-panel glass" hidden aria-label="Belebte Stadt">
+        <div class="panel-heading">
+          <div><p class="eyebrow">OSM-Bewegungsdaten</p><h2>Belebte Stadt</h2></div>
+          <button class="icon-button" type="button" data-close="simulation-panel" aria-label="Simulation schließen">×</button>
+        </div>
+        <p class="panel-intro">Personen folgen echten Footways. Trams folgen den OSM-Relationen, halten an den Stopps und verwenden metrische Fahrzeugmaße.</p>
+        <div class="layer-list">
+          <label class="toggle-row"><span><strong>Simulation aktiv</strong><small>Bewegung und Stadtbeleuchtung</small></span><input id="simulation-enabled" type="checkbox" checked /><i></i></label>
+          <label class="toggle-row"><span><strong>Linien 1 und 3</strong><small>Derzeit suspendierte Relationen einblenden</small></span><input id="suspended-trams" type="checkbox" /><i></i></label>
+        </div>
+        <div id="simulation-stats" class="simulation-stats" role="status">Simulation wird geladen …</div>
+        <label class="control-field" for="vehicle-mode"><span>Fahrzeuggeneration</span><select id="vehicle-mode"><option value="mixed">GT-N + GT-F Testbetrieb</option><option value="GT-N">Nur GT-N (Bestandsfahrzeuge)</option><option value="GT-F">Nur GT-F (Testfahrzeuge)</option></select></label>
+        <p class="control-note">Regulär aktiv: Linien 4, 5, 53 und 54. Der GT-F wird ausdrücklich als Testfahrzeug gekennzeichnet, nicht als etablierter Linienbetrieb.</p>
+      </aside>
+
+      <aside id="environment-panel" class="side-panel glass" hidden aria-label="Tageszeit Jahreszeit und Wetter">
+        <div class="panel-heading">
+          <div><p class="eyebrow">Würzburg erleben</p><h2>Zeit & Wetter</h2></div>
+          <button class="icon-button" type="button" data-close="environment-panel" aria-label="Umwelt schließen">×</button>
+        </div>
+        <div class="environment-readout"><strong id="time-output">14:00 Uhr · Tag</strong><small id="sun-times">Sonnenstand für Würzburg</small></div>
+        <label class="control-field" for="time-of-day"><span>Tageszeit manuell einstellen</span><input id="time-of-day" type="range" min="0" max="24" step="0.05" value="14" /></label>
+        <div class="layer-list">
+          <label class="toggle-row"><span><strong>Automatischer Tag/Nacht-Wechsel</strong><small>Ein voller Tag dauert bei 4 min/s sechs Minuten</small></span><input id="auto-cycle" type="checkbox" checked /><i></i></label>
+        </div>
+        <label class="control-field" for="cycle-speed"><span>Zeitraffer: <output id="cycle-speed-output">4</output> simulierte min/s</span><input id="cycle-speed" type="range" min="1" max="30" step="1" value="4" /></label>
+        <label class="control-field" for="season-select"><span>Jahreszeit</span><select id="season-select"><option value="spring">Frühling</option><option value="summer" selected>Sommer</option><option value="autumn">Herbst</option><option value="winter">Winter</option></select></label>
+        <label class="control-field" for="weather-select"><span>Wetter</span><select id="weather-select"><option value="clear" selected>Klar</option><option value="clouds">Wolken</option><option value="rain">Regen</option><option value="snow">Schnee</option><option value="fog">Nebel</option></select></label>
+        <p class="control-note">Baumkronen, Bodenstimmung, Gebäudefarben, Straßenlicht und Fahrzeugscheinwerfer reagieren auf die Einstellungen.</p>
+      </aside>
+
+      <aside id="landmarks-panel" class="landmarks-panel glass" hidden aria-label="Sehenswürdigkeiten">
+        <div class="panel-heading">
+          <div><p class="eyebrow">Entdecken</p><h2>Sehenswürdigkeiten</h2></div>
+          <button class="icon-button" type="button" data-close="landmarks-panel" aria-label="Orte schließen">×</button>
+        </div>
+        <p class="panel-intro">Fünf schematische Foto-Rundgänge und sechs ausdrücklich gekennzeichnete Außenansichten. Quellen und Innenraumstatus stehen in jeder Ortsdetailansicht.</p>
+        <div id="landmark-list" class="landmark-list"></div>
+      </aside>
+
+      <section id="landmark-detail" class="landmark-detail glass" hidden aria-live="polite">
+        <button class="icon-button detail-close" type="button" data-close="landmark-detail" aria-label="Details schließen">×</button>
+        <p class="eyebrow">Sehenswürdigkeit</p>
+        <h2 id="landmark-name"></h2>
+        <p id="landmark-description"></p>
+        <div class="detail-actions">
+          <button id="enter-landmark" class="primary-button" type="button">Innenraum betreten</button>
+          <button id="show-landmark" class="secondary-button" type="button">Auf Karte zeigen</button>
+        </div>
+        <div id="landmark-cover-credit" class="landmark-cover-credit"></div>
+        <div id="landmark-sources" class="landmark-sources"></div>
+        <small id="landmark-access"></small>
+      </section>
+
+      <div id="walk-controls" class="walk-controls glass" hidden aria-label="Bewegungssteuerung">
+        <button type="button" data-key="KeyW" class="control-up" aria-label="Vorwärts">W</button>
+        <button type="button" data-key="KeyA" class="control-left" aria-label="Links">A</button>
+        <button type="button" data-key="KeyS" class="control-down" aria-label="Zurück">S</button>
+        <button type="button" data-key="KeyD" class="control-right" aria-label="Rechts">D</button>
+      </div>
+      <div id="crosshair" class="crosshair" hidden aria-hidden="true"></div>
+
+      <div class="status glass" aria-live="polite">
+        <span id="mode-status" class="status-mode">Orbit</span>
+        <span id="coordinates">49,7913° N · 9,9305° O</span>
+        <span id="elevation">Höhe …</span>
+      </div>
+
+      <button id="nearest-photo" class="nearest-photo glass" type="button" hidden>◎ Foto in der Nähe</button>
+
+      <details class="attribution glass">
+        <summary>Quellen & Lizenz</summary>
+        <div>
+          <p>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> · <a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a></p>
+          <p>Bayern: <a href="https://geodaten.bayern.de/opengeodata/" target="_blank" rel="noreferrer">DOP20 & Höhendienst</a></p>
+          <p>Gelände: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noreferrer">AWS Terrain Tiles</a></p>
+          <p>Fotos: <a href="https://www.mapillary.com/" target="_blank" rel="noreferrer">Mapillary</a> · <a href="https://commons.wikimedia.org/" target="_blank" rel="noreferrer">Wikimedia Commons</a></p>
+        </div>
+      </details>
+
+      <aside id="photo-panel" class="photo-panel glass" hidden aria-label="Mapillary-Foto">
+        <div class="panel-heading">
+          <div><p class="eyebrow">Mapillary</p><h2>Straßenansicht</h2></div>
+          <button class="icon-button" type="button" data-close="photo-panel" aria-label="Foto schließen">×</button>
+        </div>
+        <img id="photo-image" alt="Straßenaufnahme aus Mapillary" />
+        <p id="photo-meta"></p>
+        <a id="photo-source" href="https://www.mapillary.com/" target="_blank" rel="noreferrer">Original bei Mapillary ↗</a>
+      </aside>
+
+      <dialog id="help-dialog" class="help-dialog glass">
+        <form method="dialog">
+          <div class="panel-heading"><div><p class="eyebrow">Navigation</p><h2>Würzburg entdecken</h2></div><button class="icon-button" aria-label="Hilfe schließen">×</button></div>
+          <div class="help-grid">
+            <section><h3>Orbit-Modus</h3><p>Ziehen: drehen<br />Rechtsziehen oder Strg + Ziehen: neigen<br />Scrollen: zoomen</p></section>
+            <section><h3>Walk-Modus</h3><p>WASD oder Pfeiltasten: gehen<br />Maus oder Touch-Ziehen: umsehen<br />Shift: schneller gehen</p></section>
+            <section><h3>Tastenkürzel</h3><p>V: Kamera-Modus wechseln<br />H: diese Hilfe öffnen<br />Escape: Mausbindung beenden</p></section>
+            <section><h3>Innenräume</h3><p>Über „Orte“ eine Sehenswürdigkeit wählen. Fünf Orte bieten einen schematischen Raumrundgang; sechs bleiben ausdrücklich Außenansichten.</p></section>
+            <section><h3>Belebte Stadt</h3><p>„Stadt“ steuert Personen und Trams. „Zeit & Wetter“ steuert Tageszeit, Jahreszeiten und Wetter. Innenräume pausieren die Simulation.</p></section>
+          </div>
+          <p class="help-note">Für Mapillary wird ein eigener API-Token benötigt. Es werden keine Nutzungsprofile erstellt.</p>
+          <button class="primary-button" value="close">Verstanden</button>
+        </form>
+      </dialog>
+
+      <section id="interior-view" class="interior-view" hidden aria-label="Begehbarer Innenraum">
+        <div id="interior-canvas"></div>
+        <header class="interior-header glass">
+          <div><p class="eyebrow">Begehbares Foto-Raummodell</p><h2 id="interior-title"></h2></div>
+          <div class="interior-actions">
+            <button id="interior-panorama" type="button" hidden>360°-Panorama</button>
+            <button id="interior-exit" type="button">← Zurück zur Karte</button>
+          </div>
+        </header>
+        <div id="interior-loading" class="interior-loading glass" role="status">Raummodell und Fotos werden geladen …</div>
+        <div class="interior-help glass">WASD / Pfeile: gehen · Maus: umsehen · Shift: schneller · P: Panorama · Escape: Karte</div>
+        <aside id="interior-caption" class="interior-caption glass" hidden></aside>
+      </section>
+
+      <div id="toast" class="toast glass" role="status" aria-live="polite" hidden></div>
+      <div id="loading-screen" class="loading-screen">
+        <div class="loading-card">
+          <div class="loading-symbol" aria-hidden="true">W3D</div>
+          <h2>Würzburg wird geladen</h2>
+          <p id="loading-message">OpenStreetMap, Bayern und Gelände werden verbunden …</p>
+          <div class="loading-bar"><i></i></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

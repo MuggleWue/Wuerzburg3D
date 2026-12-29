@@ -1,0 +1,52 @@
+{
+  "relation": 62464,
+  "name": "Würzburg",
+  "adminLevel": 6,
+  "municipalCode": "09663000",
+  "areaSquareKilometres": 87.59,
+  "bounds": [
+    [
+      9.8716285,
+      49.7106843
+    ],
+    [
+      10.0144286,
+      49.8454619
+    ]
+  ],
+  "configuredBounds": [
+    [
+      9.68,
+      49.65
+    ],
+    [
+      10.12,
+      49.91
+    ]
+  ],
+  "coversConfiguredBounds": true,
+  "boundaryRings": 1,
+  "generatedAt": "2026-12-29T01:24:50.105Z",
+  "attribution": "© OpenStreetMap-Mitwirkende, ODbL 1.0",
+  "tramRouteCount": 13,
+  "tramRefs": [
+    "1",
+    "3",
+    "4",
+    "5",
+    "53",
+    "54"
+  ],
+  "activeTramRefs": [
+    "4",
+    "5",
+    "53",
+    "54"
+  ],
+  "suspendedTramRefs": [
+    "1",
+    "3"
+  ],
+  "footwayCount": 1000,
+  "treeCount": 600
+}
