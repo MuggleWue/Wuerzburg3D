@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#17231f" />
+    <meta name="description" content="Würzburg als begehbares 3D-Stadtmodell: Altstadt, Marktplatz, Dom, Mainbrücke und fahrende Straßenbahnen entdecken." />
+    <title>Würzburg 3D — Die Stadt zum Erleben</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2317231f'/%3E%3Cpath d='M14 47V27l18-13 18 13v20H14Zm8 0V29l10-7 10 7v18M28 47V35h8v12' fill='none' stroke='%23f3eee4' stroke-width='3'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <canvas id="world" aria-label="Interaktives 3D-Modell der Würzburger Altstadt"></canvas>
+
+    <div id="loading" class="loading-screen">
+      <div class="loading-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64"><path d="M12 49V27L32 12l20 15v22H12Zm9 0V29l11-8 11 8v20M28 49V36h8v13" /></svg>
+      </div>
+      <p class="eyebrow">WÜRZBURG 3D</p>
+      <h1>Die Stadt erwacht.</h1>
+      <div class="loading-track"><span id="loading-bar"></span></div>
+      <p id="loading-label" class="loading-label">Texturen und Stadtmodell werden geladen · 0 %</p>
+    </div>
+
+    <section id="start-screen" class="start-screen" hidden>
+      <header class="start-header">
+        <a class="brand" href="./" aria-label="Würzburg 3D Startseite">
+          <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 49V27L32 12l20 15v22H12Zm9 0V29l11-8 11 8v20M28 49V36h8v13" /></svg>
+          <span>WÜRZBURG <b>3D</b></span>
+        </a>
+        <button class="text-button light" data-open-info>Über das Projekt <span>↗</span></button>
+      </header>
+
+      <div class="hero">
+        <p class="eyebrow"><span class="live-dot"></span> INTERAKTIVES STADTMODELL</p>
+        <h1>Würzburg.<br /><em>Zum Leben erweckt.</em></h1>
+        <p class="hero-copy">Gassen entdecken, über den Main gehen und unter dem Dom hindurchblicken. Eine Stadt, die sich bewegt – zu Fuß und in deinem Tempo.</p>
+        <div class="hero-actions">
+          <button id="start-market" class="primary-button">
+            <span>Altstadt erkunden</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5" /></svg>
+          </button>
+          <button id="start-christmas" class="secondary-button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7l14 10M19 7 5 17M8 4l4 3 4-3M8 20l4-3 4 3" /></svg>
+            <span>Weihnachtsmarkt erleben</span>
+          </button>
+        </div>
+        <div class="hero-meta">
+          <span><b>01</b> Frei begehbar</span>
+          <span><b>02</b> Live-Straßenbahnen</span>
+          <span><b>03</b> Dom von innen</span>
+        </div>
+      </div>
+
+      <aside class="start-card">
+        <div class="start-card-top"><span>DEIN STARTPUNKT</span><span class="card-number">01</span></div>
+        <h2>Marktplatz</h2>
+        <p>Mitten im Herzen der Altstadt. Falkenhaus, Marienkapelle und Dom sind nur wenige Schritte entfernt.</p>
+        <div class="start-card-footer"><span>49.7944° N</span><span>9.9298° O</span></div>
+      </aside>
+
+      <footer class="start-footer">
+        <span>Ein stilisiertes Modell, inspiriert von Würzburger Fotos und offenen Fahrzeugdaten.</span>
+        <span class="desktop-only">Kopfhörer empfohlen · Maus & Tastatur</span>
+      </footer>
+    </section>
+
+    <section id="hud" class="hud" hidden>
+      <header class="hud-header">
+        <div class="brand hud-brand">
+          <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 49V27L32 12l20 15v22H12Zm9 0V29l11-8 11 8v20M28 49V36h8v13" /></svg>
+          <span>WÜRZBURG <b>3D</b></span>
+        </div>
+        <div class="location-pill"><span class="live-dot"></span><span id="location-name">Marktplatz</span></div>
+        <nav class="hud-actions" aria-label="Stadtoptionen">
+          <button data-action="places" title="Orte und Wegziele (T)"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-12A7 7 0 1 0 5 9c0 5.9 7 12 7 12Z" /><circle cx="12" cy="9" r="2.5" /></svg><span>Orte</span></button>
+          <button data-action="mode" title="Marktmodus wechseln (M)"><svg viewBox="0 0 24 24"><path d="m4 10 8-6 8 6M6 9v11h12V9M9 20v-6h6v6" /></svg><span id="mode-label">Weihnachten</span></button>
+          <button data-action="time" title="Tageszeit wechseln"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19" /></svg><span id="time-label">Abend</span></button>
+          <button data-action="pause" title="Pause (Esc)"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" /></svg></button>
+        </nav>
+      </header>
+
+      <div class="crosshair" aria-hidden="true"><span></span><span></span></div>
+      <div id="interaction" class="interaction-prompt" hidden><span class="interaction-icon">⌂</span><div><b id="interaction-title"></b><span id="interaction-copy"></span></div></div>
+
+      <aside class="map-panel">
+        <div class="map-heading"><span>ALTSTADT</span><span>N ↑</span></div>
+        <canvas id="minimap" width="360" height="360" aria-label="Karte der Würzburger Altstadt"></canvas>
+        <div class="map-footer"><span class="live-dot"></span><span id="map-status">Du bist hier</span></div>
+      </aside>
+
+      <div id="waypoint-card" class="waypoint-card" hidden>
+        <span>WEGZIEL</span><b id="waypoint-name"></b><span id="waypoint-distance"></span>
+        <button id="clear-waypoint" aria-label="Wegziel entfernen">×</button>
+      </div>
+
+      <footer class="control-bar">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>gehen</span></div>
+        <div><span class="mouse-icon"></span><span>umsehen</span></div>
+        <div><kbd>SHIFT</kbd><span>schneller</span></div>
+        <div><kbd>M</kbd><span>Marktmodus</span></div>
+        <div><kbd>T</kbd><span>Orte</span></div>
+        <div><kbd>ESC</kbd><span>Pause</span></div>
+      </footer>
+      <div id="toast" class="toast" role="status" hidden></div>
+    </section>
+
+    <section id="pause-screen" class="modal-layer" hidden>
+      <div class="modal pause-modal">
+        <p class="eyebrow">STADTERKUNDUNG PAUSIERT</p>
+        <h2>Bereit für den<br />nächsten Schritt?</h2>
+        <p>Die Straßenbahnen fahren weiter. Du kannst jederzeit an deiner letzten Position weitergehen.</p>
+        <button id="resume" class="primary-button"><span>Weiter erkunden</span><span>→</span></button>
+        <button class="secondary-button dark" data-action="places">Wegziel auswählen</button>
+        <button class="text-button dark" data-open-info>Steuerung, Quellen & Projekthinweise</button>
+      </div>
+    </section>
+
+    <section id="places-panel" class="modal-layer" hidden>
+      <div class="modal places-modal">
+        <button class="modal-close" data-close-places aria-label="Orte schließen">×</button>
+        <p class="eyebrow">DEINE ROUTE DURCH WÜRZBURG</p>
+        <h2>Wohin geht’s?</h2>
+        <p>Wähle ein Ziel. Eine Markierung zeigt dir die Richtung – den Weg gehst du selbst.</p>
+        <div class="place-list">
+          <button data-place="market"><span class="place-index">01</span><span><b>Marktplatz</b><small>Marktstände · Falkenhaus · Marienkapelle</small></span><span>↗</span></button>
+          <button data-place="cathedral"><span class="place-index">02</span><span><b>Dom St. Kilian</b><small>Offener Eingang · begehbarer Innenraum</small></span><span>↗</span></button>
+          <button data-place="bridge"><span class="place-index">03</span><span><b>Alte Mainbrücke</b><small>Main · Brückenfiguren · Festungsblick</small></span><span>↗</span></button>
+          <button data-place="fortress"><span class="place-index">04</span><span><b>Festung Marienberg</b><small>Über die Mainbrücke und den Hügelweg</small></span><span>↗</span></button>
+        </div>
+        <button class="text-button dark" data-close-places>Zurück zur Stadt</button>
+      </div>
+    </section>
+
+    <section id="info-modal" class="modal-layer" hidden>
+      <div class="modal info-modal">
+        <button class="modal-close" data-close-info aria-label="Informationen schließen">×</button>
+        <p class="eyebrow">ÜBER DIESES STADTMODELL</p>
+        <h2>Würzburg, neu erlebbar.</h2>
+        <p>Dieses eigenständige Low-poly-Modell ist von öffentlich zugänglichen Fotos der Würzburger Altstadt inspiriert. Es ist eine stilisierte, begehbare Interpretation und keine vermessungsgenaue oder vollständige Abbildung der Stadt.</p>
+        <div class="info-grid">
+          <div><b>Steuerung</b><p>WASD gehen · Maus umsehen · Shift schneller · M Marktmodus · T Wegziele · Esc Pause</p></div>
+          <div><b>Texturen</b><p>Fassaden, Dächer, Pflaster, Holz und Boden von ambientCG, gemeinfrei (CC0). Alle Texturen werden lokal ausgeliefert.</p></div>
+          <div><b>Straßenbahnen</b><p>Eigene Modelle nach dem Vorbild des WSB-GT-N von LHB/Siemens. Fahrzeugdaten und Fotoquellen sind in den Projektnotizen verlinkt.</p></div>
+          <div><b>Begehbare Orte</b><p>Dom St. Kilian und Marienkapelle haben offene Eingänge und modellierte Innenräume. Andere Gebäude sowie Marktstände haben Kollisionen.</p></div>
+        </div>
+        <a class="source-link" href="https://github.com/MuggleWue/Wuerzburg3D" target="_blank" rel="noreferrer">Projekt und vollständige Quellenangaben <span>↗</span></a>
+      </div>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
